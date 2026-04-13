@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Api\Provider;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
-use App\Models\Group;
-use App\Models\Provider;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -18,20 +17,19 @@ class CourseManagementController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
-
-        if (!$provider) {
-            return response()->json(['message' => 'Perfil de proveedor no encontrado.', 'status' => 'error'], 404);
+        
+        // El usuario ya es el proveedor en esta nueva arquitectura (usuarios consolidada)
+        if ($user->role !== 'PROVIDER') {
+            return response()->json(['message' => 'Acceso denegado.', 'status' => 'error'], 403);
         }
 
-        $courses = Course::where('provider_id', (string) $provider->_id)
-            ->with('groups')
+        $courses = Course::where('provider_id', (string) $user->_id)
             ->orderBy('created_at', 'desc')
             ->get();
 
         return response()->json([
             'data' => $courses,
-            'message' => 'Mis servicios/cursos.',
+            'message' => 'Mis servicios (incluye grupos anidados).',
             'status' => 'success',
         ]);
     }
@@ -49,41 +47,39 @@ class CourseManagementController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Errores de validación.',
+                'message' => 'Errores de validaciÃ³n.',
                 'errors' => $validator->errors(),
                 'status' => 'error',
             ], 422);
         }
 
         $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
 
-        if (!$provider) {
-            return response()->json(['message' => 'Perfil de proveedor no encontrado.', 'status' => 'error'], 404);
+        // Crear grupos como objetos anidados en un array
+        $groups = [];
+        $groupsCount = $request->input('groups_count', 2);
+        for ($i = 1; $i <= $groupsCount; $i++) {
+            $groups[] = [
+                'id' => (string) new \MongoDB\BSON\ObjectId(),
+                'name' => "Grupo {$i}",
+                'status' => 'OPEN',
+                'max_capacity' => 1, // Solo 1 persona por curso / grupo
+                'current_count' => 0,
+                'schedule_options' => [], // Horarios anidados dentro del grupo
+            ];
         }
 
         $course = Course::create([
             'name' => $request->name,
             'description' => $request->description,
-            'provider_id' => (string) $provider->_id,
+            'provider_id' => (string) $user->_id,
             'status' => 'DRAFT',
+            'groups' => $groups,
         ]);
 
-        // Crear grupos automáticamente
-        $groupsCount = $request->input('groups_count', 2);
-        for ($i = 1; $i <= $groupsCount; $i++) {
-            Group::create([
-                'course_id' => (string) $course->_id,
-                'name' => "Grupo {$i}",
-                'status' => 'OPEN',
-                'max_capacity' => Group::MAX_CAPACITY,
-                'current_count' => 0,
-            ]);
-        }
-
         return response()->json([
-            'data' => $course->load('groups'),
-            'message' => 'Servicio creado como borrador. Usa /submit para enviarlo a revisión.',
+            'data' => $course,
+            'message' => 'Servicio creado con grupos anidados. Usa /submit para enviarlo a revisiÃ³n.',
             'status' => 'success',
         ], 201);
     }
@@ -94,9 +90,8 @@ class CourseManagementController extends Controller
     public function update(Request $request, string $courseId): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
         $course = Course::where('_id', $courseId)
-            ->where('teacher_id', (string) $provider->_id)
+            ->where('provider_id', (string) $user->_id)
             ->first();
 
         if (!$course) {
@@ -114,7 +109,7 @@ class CourseManagementController extends Controller
 
         return response()->json([
             'data' => $course->fresh(),
-            'message' => 'Servicio actualizado.',
+            'message' => 'InformaciÃ³n del servicio actualizada.',
             'status' => 'success',
         ]);
     }
@@ -125,9 +120,8 @@ class CourseManagementController extends Controller
     public function submit(Request $request, string $courseId): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
         $course = Course::where('_id', $courseId)
-            ->where('teacher_id', (string) $provider->_id)
+            ->where('provider_id', (string) $user->_id)
             ->first();
 
         if (!$course) {
@@ -136,7 +130,7 @@ class CourseManagementController extends Controller
 
         if (!in_array($course->status, ['DRAFT', 'REJECTED'])) {
             return response()->json([
-                'message' => 'Solo puedes enviar a revisión servicios en borrador o rechazados.',
+                'message' => 'Solo puedes enviar a revisiÃ³n servicios en borrador o rechazados.',
                 'status' => 'error',
             ], 409);
         }
@@ -148,7 +142,7 @@ class CourseManagementController extends Controller
 
         return response()->json([
             'data' => $course->fresh(),
-            'message' => 'Servicio enviado a revisión. Un administrador lo evaluará.',
+            'message' => 'Servicio enviado a revisiÃ³n con sus grupos internos.',
             'status' => 'success',
         ]);
     }
@@ -159,21 +153,17 @@ class CourseManagementController extends Controller
     public function destroy(Request $request, string $courseId): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
-        
         $course = Course::where('_id', $courseId)
-            ->where('teacher_id', (string) $provider->_id)
+            ->where('provider_id', (string) $user->_id)
             ->first();
 
         if (!$course) {
             return response()->json(['message' => 'Servicio no encontrado.', 'status' => 'error'], 404);
         }
 
-        // Solo permitir borrar si está en DRAFT o REJECTED por seguridad
-        // (Si está APPROVED o PENDING, requiere acción administrativa o cerrar inscripciones)
         if (!in_array($course->status, ['DRAFT', 'REJECTED'])) {
             return response()->json([
-                'message' => 'No puedes eliminar un registro que ya está publicado o en revisión.',
+                'message' => 'No puedes eliminar un registro que ya estÃ¡ publicado o en revisiÃ³n.',
                 'status' => 'error'
             ], 403);
         }
@@ -181,7 +171,7 @@ class CourseManagementController extends Controller
         $course->delete(); // Soft Delete
 
         return response()->json([
-            'message' => 'Registro eliminado correctamente.',
+            'message' => 'Registro de servicio eliminado.',
             'status' => 'success',
         ]);
     }

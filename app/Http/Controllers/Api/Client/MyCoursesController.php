@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api\Student;
+namespace App\Http\Controllers\Api\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\Reservation;
+use App\Models\Cita;
+use App\Models\Course;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -11,55 +12,57 @@ class MyCoursesController extends Controller
 {
     /**
      * GET /api/v1/my-courses
-     * Mis cursos inscritos/pagados.
+     * Mis servicios inscritos/pagados (Arquitectura 4 colecciones).
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
 
-        $reservations = Reservation::where('user_id', (string) $user->_id)
+        $citas = Cita::where('user_id', (string) $user->_id)
             ->whereIn('status', ['PENDING', 'PAID'])
-            ->with(['group.course.teacher', 'group.scheduleOptions'])
+            ->with(['service.provider'])
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $courses = $reservations->map(function ($reservation) {
-            $group = $reservation->group;
-            $course = $group?->course;
-            $teacher = $course?->teacher;
+        $enrolledServices = $citas->map(function ($cita) {
+            $course = $cita->service;
+            $provider = $course?->provider;
+            
+            // Encontrar el grupo especÃ­fico dentro del array anidado
+            $group = collect($course->groups ?? [])->firstWhere('id', $cita->group_id);
 
             return [
-                'reservation_id' => (string) $reservation->_id,
-                'status' => $reservation->status,
-                'frozen_price' => $reservation->frozen_price,
-                'paid_at' => $reservation->paid_at,
-                'expires_at' => $reservation->status === 'PENDING' ? $reservation->expires_at : null,
+                'cita_id' => (string) $cita->_id,
+                'status' => $cita->status,
+                'frozen_price' => $cita->frozen_price,
+                'paid_at' => $cita->paid_at ? $cita->paid_at->toIso8601String() : null,
+                'expires_at' => $cita->status === 'PENDING' ? ($cita->expires_at ? $cita->expires_at->toIso8601String() : null) : null,
                 'course' => [
                     'id' => $course ? (string) $course->_id : null,
                     'name' => $course->name ?? 'N/A',
                     'description' => $course->description ?? '',
                 ],
                 'teacher' => [
-                    'name' => $teacher->name ?? 'N/A',
-                    'specialty' => $teacher->specialty ?? 'N/A',
+                    'name' => $provider->name ?? 'N/A',
+                    'specialty' => $provider->specialty ?? 'N/A',
                 ],
                 'group' => [
-                    'id' => (string) $group->_id,
-                    'name' => $group->name ?? 'N/A',
-                    'current_count' => $group->current_count,
-                    'max_capacity' => $group->max_capacity,
+                    'id' => $cita->group_id,
+                    'name' => $group['name'] ?? 'N/A',
+                    'current_count' => $group['current_count'] ?? 0,
+                    'max_capacity' => $group['max_capacity'] ?? 1,
                 ],
-                'schedule_options' => $group->scheduleOptions->map(fn($opt) => [
-                    'id' => (string) $opt->_id,
-                    'proposed_date' => $opt->proposed_date,
-                    'vote_count' => $opt->vote_count,
+                'schedule_options' => collect($group['schedule_options'] ?? [])->map(fn($opt) => [
+                    'id' => $opt['id'],
+                    'proposed_date' => $opt['proposed_date'],
+                    'vote_count' => $opt['vote_count'],
                 ]),
             ];
         });
 
         return response()->json([
-            'data' => $courses,
-            'message' => 'Mis cursos inscritos.',
+            'data' => $enrolledServices,
+            'message' => 'Mis servicios inscritos (Datos de subdocumentos).',
             'status' => 'success',
         ]);
     }

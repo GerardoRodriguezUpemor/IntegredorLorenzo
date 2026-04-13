@@ -1,11 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api\Student;
+namespace App\Http\Controllers\Api\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\Reservation;
-use App\Models\ScheduleOption;
-use App\Models\ScheduleVote;
+use App\Models\Course;
+use App\Models\Cita;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -14,39 +13,48 @@ class VoteController extends Controller
 {
     /**
      * GET /api/v1/groups/{groupId}/schedule
-     * Ver fechas disponibles y estado de los votos.
+     * Ver fechas disponibles y estado de los votos (con datos anidados).
      */
     public function schedule(Request $request, string $groupId): JsonResponse
     {
         $user = $request->attributes->get('authenticated_user');
 
-        $options = ScheduleOption::where('group_id', $groupId)
-            ->orderBy('proposed_date')
-            ->get()
-            ->map(fn($opt) => [
-                'id' => (string) $opt->_id,
-                'proposed_date' => $opt->proposed_date,
-                'vote_count' => $opt->vote_count,
-            ]);
+        $course = Course::where('groups.id', $groupId)->first();
 
-        // Verificar si el usuario ya votó
-        $existingVote = ScheduleVote::where('user_id', (string) $user->_id)
-            ->where('group_id', $groupId)
-            ->first();
+        if (!$course) {
+            return response()->json(['message' => 'Grupo no encontrado.', 'status' => 'error'], 404);
+        }
+
+        $group = collect($course->groups)->firstWhere('id', $groupId);
+        $options = collect($group['schedule_options'] ?? []);
+
+        // Encontrar si el usuario ya votÃ³ en alguna de las opciones
+        $myVoteId = null;
+        foreach ($options as $opt) {
+            $votes = collect($opt['votes'] ?? []);
+            if ($votes->contains('user_id', (string) $user->_id)) {
+                $myVoteId = $opt['id'];
+                break;
+            }
+        }
 
         return response()->json([
             'data' => [
-                'options' => $options,
-                'my_vote' => $existingVote ? (string) $existingVote->schedule_option_id : null,
+                'options' => $options->map(fn($opt) => [
+                    'id' => $opt['id'],
+                    'proposed_date' => $opt['proposed_date'],
+                    'vote_count' => $opt['vote_count'],
+                ]),
+                'my_vote' => $myVoteId,
             ],
-            'message' => 'Fechas propuestas para la clase.',
+            'message' => 'Fechas propuestas para la clase (Datos anidados en Servicio).',
             'status' => 'success',
         ]);
     }
 
     /**
      * POST /api/v1/groups/{groupId}/vote
-     * Votar por una fecha. Solo PAID pueden votar. 1 voto por estudiante.
+     * Votar por una fecha. Solo CLIENT con Pago confirmado pueden votar.
      */
     public function vote(Request $request, string $groupId): JsonResponse
     {
@@ -64,8 +72,8 @@ class VoteController extends Controller
             ], 422);
         }
 
-        // Verificar que el estudiante tiene reservación PAID en este grupo
-        $hasPaid = Reservation::where('user_id', (string) $user->_id)
+        // Verificar que el cliente tiene Cita PAID en este grupo
+        $hasPaid = Cita::where('user_id', (string) $user->_id)
             ->where('group_id', $groupId)
             ->where('status', 'PAID')
             ->exists();
@@ -77,54 +85,62 @@ class VoteController extends Controller
             ], 403);
         }
 
-        // Verificar que la opción existe y pertenece al grupo
-        $option = ScheduleOption::where('_id', $request->schedule_option_id)
-            ->where('group_id', $groupId)
-            ->first();
-
-        if (!$option) {
-            return response()->json([
-                'message' => 'Opción de fecha no encontrada para este grupo.',
-                'status' => 'error',
-            ], 404);
+        // Obtener el curso y los grupos
+        $course = Course::where('groups.id', $groupId)->first();
+        if (!$course) {
+            return response()->json(['message' => 'Servicio/Grupo no encontrado.', 'status' => 'error'], 404);
         }
 
-        // Verificar si ya votó (puede cambiar su voto)
-        $existingVote = ScheduleVote::where('user_id', (string) $user->_id)
-            ->where('group_id', $groupId)
-            ->first();
-
-        if ($existingVote) {
-            // Decrementar voto anterior
-            ScheduleOption::where('_id', $existingVote->schedule_option_id)
-                ->where('vote_count', '>', 0)
-                ->decrement('vote_count');
-
-            // Actualizar voto
-            $existingVote->update([
-                'schedule_option_id' => $request->schedule_option_id,
-            ]);
-        } else {
-            // Nuevo voto
-            ScheduleVote::create([
-                'user_id' => (string) $user->_id,
-                'group_id' => $groupId,
-                'schedule_option_id' => $request->schedule_option_id,
-            ]);
+        $groups = $course->groups;
+        $groupIndex = -1;
+        foreach ($groups as $idx => $g) {
+            if ($g['id'] === $groupId) {
+                $groupIndex = $idx;
+                break;
+            }
         }
 
-        // Incrementar voto de la nueva opción
-        $option->vote_count += 1;
-        $option->save();
+        $group = &$groups[$groupIndex];
+        $options = $group['schedule_options'] ?? [];
+        $optionId = $request->schedule_option_id;
+
+        // 1. Eliminar voto anterior si existe
+        foreach ($options as $oIdx => $opt) {
+            $votes = collect($opt['votes'] ?? []);
+            if ($votes->contains('user_id', (string) $user->_id)) {
+                // Quitar de este array
+                $filteredVotes = $votes->reject(fn($v) => $v['user_id'] === (string) $user->_id)->values()->toArray();
+                $options[$oIdx]['votes'] = $filteredVotes;
+                $options[$oIdx]['vote_count'] = count($filteredVotes);
+            }
+        }
+
+        // 2. Agregar el nuevo voto
+        $foundOption = false;
+        foreach ($options as $oIdx => $opt) {
+            if ($opt['id'] === $optionId) {
+                $options[$oIdx]['votes'][] = [
+                    'user_id' => (string) $user->_id,
+                    'voted_at' => now()->toIso8601String()
+                ];
+                $options[$oIdx]['vote_count'] = count($options[$oIdx]['votes']);
+                $foundOption = true;
+                break;
+            }
+        }
+
+        if (!$foundOption) {
+            return response()->json(['message' => 'La opciÃ³n de fecha no existe.', 'status' => 'error'], 404);
+        }
+
+        $group['schedule_options'] = $options;
+        $course->update(['groups' => $groups]);
 
         return response()->json([
             'data' => [
-                'voted_for' => [
-                    'option_id' => (string) $option->_id,
-                    'proposed_date' => $option->proposed_date,
-                ],
+                'voted_for' => $optionId,
             ],
-            'message' => $existingVote ? 'Voto actualizado.' : '¡Voto registrado!',
+            'message' => 'Â¡Voto registrado en el subdocumento del servicio!',
             'status' => 'success',
         ]);
     }

@@ -1,8 +1,8 @@
-# 01 — Visión General del Proyecto MicroCohorts
+# 01 — Visión General del Proyecto SkillReserve co
 
-## ¿Qué es MicroCohorts?
+## ¿Qué es SkillReserve co?
 
-**MicroCohorts** es una plataforma de marketplace educativo de nicho que implementa el concepto de **micro-grupos de aprendizaje cerrado**. A diferencia de los MOOCs masivos (Udemy, Coursera), MicroCohorts opera bajo el modelo de:
+**SkillReserve co** es una plataforma de marketplace educativo de nicho que implementa el concepto de **micro-grupos de aprendizaje cerrado**. A diferencia de los MOOCs masivos (Udemy, Coursera), SkillReserve co opera bajo el modelo de:
 
 - **Cupos cerrados y limitados**: Máximo 5 estudiantes por grupo/cohorte.
 - **Precio dinámico decreciente**: El precio del lugar en la clase baja a medida que más estudiantes se suman (Yield Management / Decaimiento Exponencial).

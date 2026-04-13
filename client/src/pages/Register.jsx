@@ -23,7 +23,7 @@ const Register = () => {
       const payload = {
         name,
         email,
-        password: role === 'CLIENT' ? 'student123' : 'teacher123',
+        password: role === 'CLIENT' ? 'client123' : 'provider123',
         role,
         specialty: role === 'PROVIDER' ? specialty : undefined
       };

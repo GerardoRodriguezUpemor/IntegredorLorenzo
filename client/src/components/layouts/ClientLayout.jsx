@@ -14,18 +14,18 @@ const StudentLayout = () => {
   return (
     <>
       <header className="navbar">
-        <Link to="/student/courses" className="nav-brand">
+        <Link to="/client/services" className="nav-brand">
           <BookOpen className="highlight" />
           <span>Micro<span className="highlight">Cohorts</span></span>
         </Link>
         <div className="nav-links">
-          <Link to="/student/courses" className="btn btn-outline" style={{ border: 'none' }}>
-            Explorar Catálogo
+          <Link to="/client/services" className="btn btn-outline" style={{ border: 'none' }}>     
+            Explorar CatÃ¡logo
           </Link>
-          <Link to="/student/my-courses" className="btn btn-outline" style={{ border: 'none' }}>
+          <Link to="/client/my-services" className="btn btn-outline" style={{ border: 'none' }}>  
             Mis Cursos
           </Link>
-          <Link to="/student/profile" className="btn btn-outline" style={{ border: 'none', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Link to="/client/profile" className="btn btn-outline" style={{ border: 'none', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <UserCircle size={18} /> Mi Perfil
           </Link>
           <button onClick={handleLogout} className="btn btn-outline" style={{ padding: '0.4rem 1rem' }}>

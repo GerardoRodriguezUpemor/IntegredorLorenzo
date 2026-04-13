@@ -20,13 +20,17 @@ const Checkout = () => {
     const fetchDetails = async () => {
       try {
         // Fetch pricing
-        const reqPricing = fetch(`http://127.0.0.1:8000/api/v1/groups/${groupId}/pricing`, { headers: { 'Accept': 'application/json', 'X-User-Id': user._id }});
+        const reqPricing = fetch(`http://127.0.0.1:8000/api/v1/client/groups/${groupId}/pricing`, { headers: { 'Accept': 'application/json', 'X-User-Id': user._id }});
         // Fetch schedule options
-        const reqSchedule = fetch(`http://127.0.0.1:8000/api/v1/groups/${groupId}/schedule`, { headers: { 'Accept': 'application/json', 'X-User-Id': user._id }});
+        const reqSchedule = fetch(`http://127.0.0.1:8000/api/v1/client/groups/${groupId}/schedule`, { headers: { 'Accept': 'application/json', 'X-User-Id': user._id }});
         // Fetch exchange rate (API 2)
         const reqRate = fetch(`http://127.0.0.1:8000/api/v1/exchange-rate`, { headers: { 'Accept': 'application/json', 'X-User-Id': user._id }});
 
         const [resPricing, resSchedule, resRate] = await Promise.all([reqPricing, reqSchedule, reqRate]);
+
+        if (resPricing.status === 401 || resSchedule.status === 401) {
+          alert("Tu sesión ha expirado o el usuario ya no existe en la base de datos. Por favor, cierra sesión y vuelve a entrar.");
+        }
 
         if (resPricing.ok && resSchedule.ok) {
           const jsonPricing = await resPricing.json();
@@ -80,7 +84,7 @@ const Checkout = () => {
 
     setReserving(true);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/v1/groups/${groupId}/reserve`, {
+      const res = await fetch(`http://127.0.0.1:8000/api/v1/client/groups/${groupId}/reserve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-User-Id': user._id },
         body: JSON.stringify({ schedule_option_id: selectedDate })
@@ -110,7 +114,7 @@ const Checkout = () => {
   const handlePay = async () => {
     if (!reservationId) return;
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/v1/reservations/${reservationId}/confirm`, {
+      const res = await fetch(`http://127.0.0.1:8000/api/v1/client/reservations/${reservationId}/confirm`, {
         method: 'PATCH',
         headers: { 'Accept': 'application/json', 'X-User-Id': user._id }
       });
@@ -134,6 +138,19 @@ const Checkout = () => {
 
   if (loading) {
     return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}><div className="spinner"></div></div>;
+  }
+
+  if (!group) {
+    return (
+      <div className="fade-in" style={{ textAlign: 'center', marginTop: '4rem' }}>
+        <AlertTriangle size={48} style={{ color: 'var(--danger)', margin: '0 auto 1rem auto' }} />
+        <h2>Información no disponible</h2>
+        <p>No pudimos cargar los datos de este grupo o el grupo no existe.</p>
+        <button onClick={() => navigate('/client/services')} className="btn btn-outline" style={{ marginTop: '1.5rem' }}>
+          <ArrowLeft size={18} /> Volver al catálogo
+        </button>
+      </div>
+    );
   }
 
   return (

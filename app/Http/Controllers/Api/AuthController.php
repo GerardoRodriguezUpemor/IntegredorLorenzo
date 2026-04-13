@@ -25,16 +25,16 @@ class AuthController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Errores de validación.',
+                'message' => 'Errores de validaciÃ³n.',
                 'errors' => $validator->errors(),
                 'status' => 'error',
             ], 422);
         }
 
-        // Verificar email único
+        // Verificar email Ãºnico en la colecciÃ³n 'usuarios'
         if (User::where('email', $request->email)->exists()) {
             return response()->json([
-                'message' => 'El email ya está registrado.',
+                'message' => 'El email ya estÃ¡ registrado.',
                 'status' => 'error',
             ], 422);
         }
@@ -44,16 +44,8 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => $request->password,
             'role' => $request->role ?? 'CLIENT',
+            'specialty' => $request->specialty ?? ($request->role === 'PROVIDER' ? 'General' : null),
         ]);
-
-        // Si es provider, crear el perfil de provider
-        if ($user->role === 'PROVIDER') {
-            $user->provider()->create([
-                'name' => $user->name,
-                'email' => $user->email,
-                'specialty' => $request->specialty ?? 'General',
-            ]);
-        }
 
         return response()->json([
             'data' => [
@@ -62,9 +54,10 @@ class AuthController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role,
+                    'specialty' => $user->specialty,
                 ],
             ],
-            'message' => 'Usuario registrado exitosamente.',
+            'message' => 'Usuario registrado exitosamente en la plataforma.',
             'status' => 'success',
         ], 201);
     }
@@ -81,7 +74,7 @@ class AuthController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Errores de validación.',
+                'message' => 'Errores de validaciÃ³n.',
                 'errors' => $validator->errors(),
                 'status' => 'error',
             ], 422);
@@ -103,6 +96,7 @@ class AuthController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role,
+                    'specialty' => $user->specialty,
                 ],
             ],
             'message' => 'Login exitoso.',

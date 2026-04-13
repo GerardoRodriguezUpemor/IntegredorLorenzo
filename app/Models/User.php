@@ -13,7 +13,7 @@ class User extends MongoUser
     use HasFactory, Notifiable, SoftDeletes;
 
     protected $connection = 'mongodb';
-    protected $collection = 'users';
+    protected $collection = 'usuarios';
 
     protected $fillable = [
         'name',
@@ -21,6 +21,8 @@ class User extends MongoUser
         'password',
         'role',
         'phone',
+        'specialty',
+        'professional_bio',
     ];
 
     protected $hidden = [
@@ -37,23 +39,15 @@ class User extends MongoUser
     }
 
     /**
-     * Perfil de proveedor (si aplica).
+     * Citas de este usuario (como cliente).
      */
-    public function provider()
+    public function citas()
     {
-        return $this->hasOne(Provider::class);
+        return $this->hasMany(Cita::class, 'user_id');
     }
 
     /**
-     * Reservaciones de este usuario (como cliente).
-     */
-    public function reservations()
-    {
-        return $this->hasMany(Reservation::class);
-    }
-
-    /**
-     * ¿Es admin?
+     * Â¿Es admin?
      */
     public function isAdmin(): bool
     {
@@ -61,7 +55,7 @@ class User extends MongoUser
     }
 
     /**
-     * ¿Es proveedor?
+     * Â¿Es proveedor?
      */
     public function isProvider(): bool
     {
@@ -69,7 +63,7 @@ class User extends MongoUser
     }
 
     /**
-     * ¿Es cliente?
+     * Â¿Es cliente?
      */
     public function isClient(): bool
     {

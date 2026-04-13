@@ -28,13 +28,15 @@ class UserManagementController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
+            'phone' => $user->phone ?? 'N/A',
+            'specialty' => $user->specialty ?? null,
             'is_active' => $user->is_active ?? true,
             'created_at' => $user->created_at,
         ]);
 
         return response()->json([
             'data' => $users,
-            'message' => 'Lista de usuarios.',
+            'message' => 'Lista de usuarios (Arquitectura consolidada).',
             'status' => 'success',
         ]);
     }
@@ -85,7 +87,6 @@ class UserManagementController extends Controller
             return response()->json(['message' => 'Usuario no encontrado.', 'status' => 'error'], 404);
         }
 
-        // Bloquear eliminación del admin logueado por seguridad
         $admin = $request->attributes->get('authenticated_user');
         if ((string)$admin->_id === (string)$user->_id) {
             return response()->json(['message' => 'No puedes eliminarte a ti mismo.', 'status' => 'error'], 403);
@@ -102,7 +103,7 @@ class UserManagementController extends Controller
         );
 
         return response()->json([
-            'message' => 'Usuario eliminado (borrado lógico) correctamente.',
+            'message' => 'Usuario eliminado (borrado lÃ³gico) correctamente.',
             'status' => 'success',
         ]);
     }

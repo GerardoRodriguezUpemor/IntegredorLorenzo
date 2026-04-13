@@ -16,11 +16,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Domain Services (singleton — stateless)
+        // Domain Services (singleton â€” stateless)
         $this->app->singleton(PricingEngine::class, fn() => new PricingEngine());
         $this->app->singleton(VotingEngine::class, fn() => new VotingEngine());
 
-        // Repository binding (interface → implementation)
+        // Repository binding (interface â†’ implementation)
         $this->app->bind(
             GroupRepositoryInterface::class,
             MongoGroupRepository::class

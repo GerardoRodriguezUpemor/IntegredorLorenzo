@@ -46,7 +46,7 @@ class ProfileController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Errores de validación.',
+                'message' => 'Errores de validaciÃ³n.',
                 'errors' => $validator->errors(),
                 'status' => 'error',
             ], 422);
@@ -64,7 +64,7 @@ class ProfileController extends Controller
 
         $user->update($userData);
 
-        // Si es teacher, sincronizar con la colección de teachers
+        // Si es teacher, sincronizar con la colecciÃ³n de teachers
         if ($user->isTeacher()) {
             Teacher::where('user_id', (string) $user->_id)->update([
                 'name' => $request->name,

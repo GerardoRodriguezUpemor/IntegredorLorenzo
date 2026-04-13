@@ -25,7 +25,7 @@ class AuditLog extends Model
     ];
 
     /**
-     * El admin que realizó la acción.
+     * El admin que realizÃ³ la acciÃ³n.
      */
     public function admin()
     {
@@ -33,7 +33,7 @@ class AuditLog extends Model
     }
 
     /**
-     * Helper para registrar una acción.
+     * Helper para registrar una acciÃ³n.
      */
     public static function record(string $adminId, string $action, string $targetType, string $targetId, array $details = []): self
     {

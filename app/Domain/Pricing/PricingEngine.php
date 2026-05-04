@@ -5,8 +5,8 @@ namespace App\Domain\Pricing;
 use App\Domain\Pricing\ValueObjects\PriceBreakdown;
 
 /**
- * Motor de precios puro — sin dependencias de framework.
- * Fórmula de decaimiento exponencial: P(n) = 50 + 70 * exp(1.25 * (1 - n))
+ * Motor de precios puro â€” sin dependencias de framework.
+ * FÃ³rmula de decaimiento exponencial: P(n) = 50 + 70 * exp(1.25 * (1 - n))
  */
 class PricingEngine
 {
@@ -15,18 +15,18 @@ class PricingEngine
     private const DECAY_RATE = 1.25;
 
     /**
-     * Calcula el precio para el alumno n-ésimo.
+     * Calcula el precio para el alumno n-Ã©simo.
      *
-     * @param int $n Número de alumno (1-based, el siguiente en inscribirse)
+     * @param int $n NÃºmero de alumno (1-based, el siguiente en inscribirse)
      * @return PriceBreakdown
      */
     public function calculate(int $n): PriceBreakdown
     {
         if ($n < 1 || $n > 5) {
-            throw new \InvalidArgumentException("El número de alumno debe estar entre 1 y 5. Recibido: {$n}");
+            throw new \InvalidArgumentException("El nÃºmero de alumno debe estar entre 1 y 5. Recibido: {$n}");
         }
 
-        // Funcionalidad dinámica comentada para el futuro según requerimiento
+        // Funcionalidad dinÃ¡mica comentada para el futuro segÃºn requerimiento
         /*
         $currentPrice = self::BASE_PRICE + self::COEFFICIENT * exp(self::DECAY_RATE * (1 - $n));
         $firstPrice = self::BASE_PRICE + self::COEFFICIENT * exp(self::DECAY_RATE * (1 - 1));

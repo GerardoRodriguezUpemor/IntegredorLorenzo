@@ -15,14 +15,14 @@ class CourseApprovalController extends Controller
      */
     public function pending(Request $request): JsonResponse
     {
-        $courses = Course::pendingApproval()
+        $courses = Course::where('status', 'PENDING_APPROVAL')
             ->with('provider')
             ->orderBy('created_at', 'desc')
             ->get();
 
         return response()->json([
             'data' => $courses,
-            'message' => 'Servicios pendientes de aprobación.',
+            'message' => 'Servicios pendientes de aprobaciÃ³n (Arquitectura 4 colecciones).',
             'status' => 'success',
         ]);
     }
@@ -44,7 +44,7 @@ class CourseApprovalController extends Controller
 
         return response()->json([
             'data' => $courses,
-            'message' => 'Lista de servicios.',
+            'message' => 'Lista global de servicios.',
             'status' => 'success',
         ]);
     }
@@ -62,7 +62,7 @@ class CourseApprovalController extends Controller
 
         if ($course->status !== 'PENDING_APPROVAL') {
             return response()->json([
-                'message' => "El servicio no está pendiente de aprobación (status actual: {$course->status}).",
+                'message' => "El servicio no estÃ¡ pendiente de aprobaciÃ³n (status actual: {$course->status}).",
                 'status' => 'error',
             ], 409);
         }
@@ -103,7 +103,7 @@ class CourseApprovalController extends Controller
 
         if ($course->status !== 'PENDING_APPROVAL') {
             return response()->json([
-                'message' => "El curso no está pendiente de aprobación.",
+                'message' => "El curso no estÃ¡ pendiente de aprobaciÃ³n.",
                 'status' => 'error',
             ], 409);
         }
@@ -112,7 +112,7 @@ class CourseApprovalController extends Controller
 
         $course->update([
             'status' => 'REJECTED',
-            'rejection_reason' => $request->input('reason', 'Sin razón especificada.'),
+            'rejection_reason' => $request->input('reason', 'Sin razÃ³n especificada.'),
         ]);
 
         AuditLog::record(

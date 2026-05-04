@@ -2,22 +2,21 @@
 
 namespace App\Domain\Booking\Repositories;
 
-use App\Models\Group;
+use App\Models\Course;
 use App\Models\User;
-use App\Models\Reservation;
+use App\Models\Cita;
 
 interface GroupRepositoryInterface
 {
     /**
-     * Reserva un asiento en un grupo de forma atómica.
-     * Debe prevenir race conditions.
+     * Reserva un asiento en un grupo anidado de forma atÃ³mica.
      *
      * @throws \App\Domain\Booking\Exceptions\GroupFullException
      */
-    public function reserveSeat(Group $group, User $user, \App\Models\ScheduleOption $option): Reservation;
+    public function reserveSeat(Course $course, User $user, string $groupId, string $optionId): Cita;
 
     /**
-     * Libera un asiento de forma atómica (cuando expira la reservación).
+     * Libera un asiento de forma atÃ³mica en el grupo anidado.
      */
-    public function releaseSeat(Group $group): void;
+    public function releaseSeat(Course $course, string $groupId): void;
 }

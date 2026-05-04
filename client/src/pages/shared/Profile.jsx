@@ -109,7 +109,7 @@ const Profile = () => {
           <h1 className="title" style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>{formData.name}</h1>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             <span className="badge badge-primary" style={{ padding: '0.5rem 1.2rem', fontSize: '0.85rem' }}>
-              {user?.role === 'STUDENT' ? '🎓 Estudiante' : (user?.role === 'TEACHER' ? '👨‍🏫 Profesor' : '🛡️ Administrador')}
+              {user?.role === 'CLIENT' ? '🎓 Cliente' : (user?.role === 'PROVIDER' ? '👨‍🏫 Proveedor' : '🛡️ Administrador')}
             </span>
             <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Mail size={14} /> {formData.email}

@@ -10,7 +10,7 @@ const MyCourses = () => {
   useEffect(() => {
     const fetchMyCourses = async () => {
       try {
-        const res = await fetch('http://127.0.0.1:8000/api/v1/my-courses', {
+        const res = await fetch('http://127.0.0.1:8000/api/v1/client/my-courses', {
           headers: { 
             'Accept': 'application/json',
             'X-User-Id': user._id
@@ -27,10 +27,10 @@ const MyCourses = () => {
             , { vote_count: -1 });
 
             // Just a demo heuristic for date confirmed: if there are votes. In real life we'd use a flag or expiration.
-            const isConfirmed = winner.vote_count > 0; 
-            
+            const isConfirmed = winner.vote_count > 0;
+
             return {
-              _id: item.reservation_id,
+              _id: item.cita_id,
               course: {
                 name: item.course.name,
                 teacher: item.teacher.name
@@ -57,7 +57,7 @@ const MyCourses = () => {
 
   const downloadReceipt = async (id) => {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/v1/reservations/${id}/receipt`, {
+      const response = await fetch(`http://127.0.0.1:8000/api/v1/client/reservations/${id}/receipt`, { 
         headers: { 
           'X-User-Id': user._id,
           'Accept': 'application/pdf'

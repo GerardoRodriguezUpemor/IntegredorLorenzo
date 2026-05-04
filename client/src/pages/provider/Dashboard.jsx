@@ -58,7 +58,7 @@ const ProviderDashboard = () => {
   const handleCreateCourse = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/v1/teacher/courses', {
+      const res = await fetch('http://127.0.0.1:8000/api/v1/provider/courses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-User-Id': user._id },
         body: JSON.stringify({ name: newCourseName, description: newCourseDesc, groups_count: 2 })
@@ -80,7 +80,7 @@ const ProviderDashboard = () => {
 
   const handleSubmitCourse = async (courseId) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/v1/teacher/courses/${courseId}/submit`, {
+      const res = await fetch(`http://127.0.0.1:8000/api/v1/provider/courses/${courseId}/submit`, {
         method: 'PATCH',
         headers: { 'Accept': 'application/json', 'X-User-Id': user._id }
       });
@@ -96,7 +96,7 @@ const ProviderDashboard = () => {
   const handleDeleteCourse = async (courseId) => {
     if (!window.confirm('¿Estás seguro de eliminar este curso borrador?')) return;
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/v1/teacher/courses/${courseId}`, {
+      const res = await fetch(`http://127.0.0.1:8000/api/v1/provider/courses/${courseId}`, {
         method: 'DELETE',
         headers: { 'Accept': 'application/json', 'X-User-Id': user._id }
       });
@@ -113,7 +113,7 @@ const ProviderDashboard = () => {
   const handleEditCourse = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/v1/teacher/courses/${activeCourseId}`, {
+      const res = await fetch(`http://127.0.0.1:8000/api/v1/provider/courses/${activeCourseId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-User-Id': user._id },
         body: JSON.stringify({ name: newCourseName, description: newCourseDesc })

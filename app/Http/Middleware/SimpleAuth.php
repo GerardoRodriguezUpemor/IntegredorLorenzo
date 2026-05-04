@@ -8,9 +8,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware simple de autenticación.
+ * Middleware simple de autenticaciÃ³n.
  * Espera un header X-User-Id con el ID del usuario.
- * (Para producción se reemplazaría con Sanctum/JWT)
+ * (Para producciÃ³n se reemplazarÃ­a con Sanctum/JWT)
  */
 class SimpleAuth
 {

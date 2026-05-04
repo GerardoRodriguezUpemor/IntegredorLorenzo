@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Course;
-use App\Models\Group;
-use App\Models\Reservation;
+use App\Models\Cita;
+use App\Models\Pago;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,34 +15,55 @@ class DashboardController extends Controller
 {
     /**
      * GET /api/v1/admin/dashboard
+     * EstadÃ­sticas basadas estrictamente en las 4 colecciones.
      */
     public function index(Request $request): JsonResponse
     {
+        // 1. Usuarios (usuarios)
         $totalUsers = User::count();
-        $totalClients = User::where('role', 'CLIENT')->count();
-        $totalProviders = User::where('role', 'PROVIDER')->count();
+        $totalClients = User::where('role', 'CLIENTE')->count();
+        $totalProviders = User::where('role', 'PROVEEDOR')->count();
+
+        // 2. Servicios (servicios)
         $totalServices = Course::count();
         $approvedServices = Course::where('status', 'APPROVED')->count();
         $pendingServices = Course::where('status', 'PENDING_APPROVAL')->count();
-        $totalGroups = Group::count();
-        $activeGroups = Group::whereIn('status', ['OPEN', 'RESERVED'])->count();
-        $fullGroups = Group::where('status', 'FULL')->count();
 
-        $totalReservations = Reservation::count();
-        $paidReservations = Reservation::where('status', 'PAID')->count();
-        $pendingReservations = Reservation::where('status', 'PENDING')->count();
+        // 3. Grupos (DATOS ANIDADOS en la colecciÃ³n servicios)
+        $courses = Course::all();
+        $totalGroups = 0;
+        $activeGroups = 0;
+        $fullGroups = 0;
 
-        // Ingresos totales
-        $totalRevenue = Reservation::where('status', 'PAID')->sum('frozen_price');
+        foreach ($courses as $course) {
+            $groups = $course->groups ?? [];
+            $totalGroups += count($groups);
+            foreach ($groups as $group) {
+                $status = $group['status'] ?? 'OPEN';
+                if (in_array($status, ['RESERVED', 'ACTIVE'])) {
+                    $activeGroups++;
+                }
+                if ($status === 'FULL') {
+                    $fullGroups++;
+                }
+            }
+        }
 
-        // Ingresos del mes actual
-        $monthlyRevenue = Reservation::where('status', 'PAID')
+        // 4. Citas (citas)
+        $totalCitas = Cita::count();
+        $paidCitas = Cita::where('status', 'PAID')->count();
+        $pendingCitas = Cita::where('status', 'PENDING')->count();
+
+        // 5. Pagos (pagos) - ColecciÃ³n financiera para evaluaciÃ³n
+        $totalRevenue = Pago::where('status', 'COMPLETED')->sum('amount');
+        
+        $monthlyRevenue = Pago::where('status', 'COMPLETED')
             ->where('paid_at', '>=', now()->startOfMonth())
-            ->sum('frozen_price');
+            ->sum('amount');
 
-        // Tasa de conversión
-        $conversionRate = $totalReservations > 0
-            ? round(($paidReservations / $totalReservations) * 100, 2)
+        // Tasa de conversiÃ³n (Citas que terminan en Pago)
+        $conversionRate = $totalCitas > 0
+            ? round(($paidCitas / $totalCitas) * 100, 2)
             : 0;
 
         return response()->json([
@@ -59,13 +80,15 @@ class DashboardController extends Controller
                 ],
                 'groups' => [
                     'total' => $totalGroups,
-                    'active' => $activeGroups,
-                    'full' => $fullGroups,
+                    'counts' => [
+                        'active' => $activeGroups,
+                        'full' => $fullGroups,
+                    ]
                 ],
-                'reservations' => [
-                    'total' => $totalReservations,
-                    'paid' => $paidReservations,
-                    'pending' => $pendingReservations,
+                'citas' => [
+                    'total' => $totalCitas,
+                    'paid' => $paidCitas,
+                    'pending' => $pendingCitas,
                     'conversion_rate' => $conversionRate,
                 ],
                 'revenue' => [
@@ -73,7 +96,7 @@ class DashboardController extends Controller
                     'this_month' => round($monthlyRevenue, 2),
                 ],
             ],
-            'message' => 'Dashboard de administración.',
+            'message' => 'EstadÃ­sticas del Dashboard actualizadas (Arquitectura de 4 colecciones).',
             'status' => 'success',
         ]);
     }
@@ -89,7 +112,15 @@ class DashboardController extends Controller
             ->get();
 
         return response()->json([
-            'data' => $logs,
+            'data' => $logs->map(fn($log) => [
+                'id' => (string) $log->_id,
+                'admin_name' => $log->admin->name ?? 'Sistema',
+                'action' => $log->action,
+                'entity_type' => $log->entity_type,
+                'entity_id' => $log->entity_id,
+                'metadata' => $log->metadata,
+                'created_at' => $log->created_at->diffForHumans(),
+            ]),
             'message' => 'Historial de acciones administrativas.',
             'status' => 'success',
         ]);

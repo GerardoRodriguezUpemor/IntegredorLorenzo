@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Api\Provider;
 
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Pdf\GroupReportPdfGenerator;
-use App\Models\Group;
-use App\Models\Provider;
+use App\Models\Course;
 use Illuminate\Http\Request;
 
 class GroupReportController extends Controller
@@ -19,22 +18,34 @@ class GroupReportController extends Controller
      */
     public function download(Request $request, string $groupId)
     {
-        $user = $request->attributes->get('authenticated_user');
-        $provider = Provider::where('user_id', (string) $user->_id)->first();
+        $user = $request->attributes->get("authenticated_user");
 
-        $group = Group::with('course')->find($groupId);
+        // Find the course that contains this group and belongs to the provider
+        $course = Course::where("groups.id", $groupId)
+            ->where("provider_id", (string) $user->_id)
+            ->first();
 
-        if (!$group || $group->course->provider_id !== (string) $provider->_id) {
-            return response()->json(['message' => 'Grupo no encontrado o no pertenece a usted.', 'status' => 'error'], 404);
+        if (!$course) {
+            return response()->json(["message" => "Grupo no encontrado o no pertenece a usted.", "status" => "error"], 404);
         }
 
-        if ($group->current_count < 5) {
-            return response()->json(['message' => 'El reporte solo está disponible cuando el grupo está lleno.', 'status' => 'error'], 409);
+        // Find the specific group within the embedded array
+        $group = collect($course->groups ?? [])->firstWhere("id", $groupId);
+
+        if (!$group) {
+            return response()->json(["message" => "Grupo no encontrado en el curso.", "status" => "error"], 404);
         }
 
-        $pdf = $this->pdfGenerator->generate($group);
-        
-        $filename = 'reporte_grupo_' . str_replace(' ', '_', strtolower($group->name)) . '.pdf';
+        $maxCapacity = $group["max_capacity"] ?? 1;
+
+        if (($group["current_count"] ?? 0) < $maxCapacity) {
+            return response()->json(["message" => "El reporte solo esta disponible cuando el grupo esta lleno.", "status" => "error"], 409);
+        }
+
+        // We pass the course id and group to the generator
+        $pdf = $this->pdfGenerator->generate((string) $course->_id, $groupId);
+
+        $filename = "reporte_grupo_" . str_replace(" ", "_", strtolower($group["name"])) . ".pdf";
 
         return $pdf->download($filename);
     }

@@ -56,7 +56,7 @@ const Login = () => {
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <BookOpen size={48} className="highlight" style={{ margin: '0 auto 1rem auto' }} />
           <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>Bienvenido de nuevo</h2>
-          <p style={{ color: 'var(--text-muted)' }}>Accede a tu cuenta de MicroCohorts</p>
+          <p style={{ color: 'var(--text-muted)' }}>Accede a tu cuenta de EscuelaSchool</p>
         </div>
 
         {error && (

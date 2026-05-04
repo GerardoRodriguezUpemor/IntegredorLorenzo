@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Job con TTL de 5 minutos.
- * Si la Reservation no pasa a PAID en ese tiempo, libérarla y restaurar el cupo.
+ * Si la Reservation no pasa a PAID en ese tiempo, libÃ©rarla y restaurar el cupo.
  */
 class ReleaseReservationJob implements ShouldQueue
 {
@@ -29,17 +29,17 @@ class ReleaseReservationJob implements ShouldQueue
         $reservation = Reservation::find($this->reservationId);
 
         if (!$reservation) {
-            Log::warning("ReleaseReservationJob: Reservación {$this->reservationId} no encontrada.");
+            Log::warning("ReleaseReservationJob: ReservaciÃ³n {$this->reservationId} no encontrada.");
             return;
         }
 
         // Solo liberar si sigue en PENDING
         if ($reservation->status !== ReservationStatus::PENDING->value) {
-            Log::info("ReleaseReservationJob: Reservación {$this->reservationId} ya no está PENDING (status: {$reservation->status}).");
+            Log::info("ReleaseReservationJob: ReservaciÃ³n {$this->reservationId} ya no estÃ¡ PENDING (status: {$reservation->status}).");
             return;
         }
 
-        // Cancelar la reservación
+        // Cancelar la reservaciÃ³n
         $reservation->update([
             'status' => ReservationStatus::CANCELLED->value,
         ]);
@@ -59,6 +59,6 @@ class ReleaseReservationJob implements ShouldQueue
             }
         }
 
-        Log::info("ReleaseReservationJob: Reservación {$this->reservationId} expirada y cupo liberado.");
+        Log::info("ReleaseReservationJob: ReservaciÃ³n {$this->reservationId} expirada y cupo liberado.");
     }
 }

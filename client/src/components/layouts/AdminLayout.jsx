@@ -1,6 +1,7 @@
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, Shield, CheckSquare, BarChart } from 'lucide-react';
+import PasswordNotification from '../PasswordNotification';
 
 const AdminLayout = () => {
   const { user, logout } = useAuth();
@@ -12,14 +13,16 @@ const AdminLayout = () => {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
+    <>
+      <PasswordNotification />
+      <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
       {/* Sidebar */}
       <aside className="glass-panel" style={{ width: '280px', borderRadius: 0, borderTop: 'none', borderBottom: 'none', borderLeft: 'none', display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2rem' }}>
             <Shield size={32} style={{ color: 'var(--warning)' }} />
             <div>
-              <h1 className="title" style={{ fontSize: '1.5rem', margin: 0, textGradient: 'linear-gradient(45deg, var(--warning), #ffb8b8)' }}>MicroCohorts</h1>
+              <h1 className="title" style={{ fontSize: '1.5rem', margin: 0, textGradient: 'linear-gradient(45deg, var(--warning), #ffb8b8)' }}>EscuelaSchool</h1>
               <span style={{ fontSize: '0.8rem', color: 'var(--warning)', letterSpacing: '2px', fontWeight: 'bold' }}>ADMIN CENTER</span>
             </div>
           </div>
@@ -52,6 +55,7 @@ const AdminLayout = () => {
         <Outlet />
       </main>
     </div>
+    </>
   );
 };
 

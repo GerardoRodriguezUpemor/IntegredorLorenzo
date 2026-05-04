@@ -4,7 +4,6 @@ namespace App\Models;
 
 use MongoDB\Laravel\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
 use MongoDB\Laravel\Eloquent\SoftDeletes;
 
 class Course extends Model
@@ -12,40 +11,37 @@ class Course extends Model
     use HasFactory, SoftDeletes;
 
     protected $connection = 'mongodb';
-    protected $collection = 'courses';
+    protected $collection = 'servicios';
 
     protected $fillable = [
         'name',
         'description',
-        'provider_id',
+        'provider_id', // ID del Usuario con rol PROVIDER
         'status',
         'approved_by',
         'approved_at',
         'rejection_reason',
+        'groups', // Array anidado de grupos
     ];
 
     protected $casts = [
         'approved_at' => 'datetime',
     ];
 
+    protected $attributes = [
+        'groups' => [],
+    ];
+
     /**
-     * El proveedor que creó este servicio.
+     * El proveedor que creÃƒÂ³ este servicio.
      */
     public function provider()
     {
-        return $this->belongsTo(Provider::class);
+        return $this->belongsTo(User::class, 'provider_id');
     }
 
     /**
-     * Los grupos de este curso.
-     */
-    public function groups()
-    {
-        return $this->hasMany(Group::class);
-    }
-
-    /**
-     * El admin que aprobó el curso.
+     * El admin que aprobÃƒÂ³ el servicio.
      */
     public function approvedBy()
     {
@@ -53,7 +49,7 @@ class Course extends Model
     }
 
     /**
-     * Scope: solo cursos aprobados (visibles en catálogo).
+     * Scope: solo servicios aprobados (visibles en catÃƒÂ¡logo).
      */
     public function scopeApproved($query)
     {
@@ -61,7 +57,7 @@ class Course extends Model
     }
 
     /**
-     * Scope: cursos pendientes de aprobación.
+     * Scope: servicios pendientes de aprobaciÃƒÂ³n.
      */
     public function scopePendingApproval($query)
     {

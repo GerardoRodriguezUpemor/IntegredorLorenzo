@@ -65,7 +65,7 @@ class ReportController extends Controller
 
         return response()->json([
             'data' => $ranked,
-            'message' => 'Cursos más populares.',
+            'message' => 'Cursos mÃ¡s populares.',
             'status' => 'success',
         ]);
     }

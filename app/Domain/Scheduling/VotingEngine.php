@@ -2,11 +2,10 @@
 
 namespace App\Domain\Scheduling;
 
-use App\Models\ScheduleOption;
-use App\Models\ScheduleVote;
+use App\Models\Course;
 
 /**
- * Motor de votación de fechas — lógica pura de dominio.
+ * Motor de votaciÃ³n de fechas â€” lÃ³gica para la arquitectura de 4 colecciones (Anidados).
  */
 class VotingEngine
 {
@@ -14,7 +13,7 @@ class VotingEngine
     public const MAX_OPTIONS = 5;
 
     /**
-     * Valida que el número de opciones propuestas sea válido.
+     * Valida que el nÃºmero de opciones propuestas sea vÃ¡lido.
      */
     public function validateOptionCount(int $count): void
     {
@@ -26,24 +25,31 @@ class VotingEngine
     }
 
     /**
-     * Determina la fecha ganadora de un grupo (la más votada).
+     * Determina la fecha ganadora de un grupo (la mÃ¡s votada).
+     * En esta arquitectura, buscamos dentro del array de grupos de un Servicio.
      *
      * @param string $groupId
-     * @return array|null ['option' => ScheduleOption, 'votes' => int]
+     * @return array|null ['option' => array, 'votes' => int]
      */
     public function getWinningDate(string $groupId): ?array
     {
-        $winner = ScheduleOption::where('group_id', $groupId)
-            ->orderByDesc('vote_count')
-            ->first();
+        // Encontrar el servicio que contiene este grupo
+        $course = Course::where('groups.id', $groupId)->first();
+        if (!$course) return null;
 
-        if (!$winner || $winner->vote_count === 0) {
+        $group = collect($course->groups)->firstWhere('id', $groupId);
+        if (!$group || empty($group['schedule_options'])) return null;
+
+        // Ordenar opciones por vount_count descendente
+        $winner = collect($group['schedule_options'])->sortByDesc('vote_count')->first();
+
+        if (!$winner || $winner['vote_count'] === 0) {
             return null;
         }
 
         return [
             'option' => $winner,
-            'votes' => $winner->vote_count,
+            'votes' => $winner['vote_count'],
         ];
     }
 
@@ -52,9 +58,15 @@ class VotingEngine
      */
     public function getOptionsWithVotes(string $groupId): array
     {
-        return ScheduleOption::where('group_id', $groupId)
-            ->orderByDesc('vote_count')
-            ->get()
+        $course = Course::where('groups.id', $groupId)->first();
+        if (!$course) return [];
+
+        $group = collect($course->groups)->firstWhere('id', $groupId);
+        if (!$group) return [];
+
+        return collect($group['schedule_options'] ?? [])
+            ->sortByDesc('vote_count')
+            ->values()
             ->toArray();
     }
 }

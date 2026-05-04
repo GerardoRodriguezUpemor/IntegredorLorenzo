@@ -119,18 +119,20 @@ const AdminDashboard = () => {
             <CheckSquare size={24} color="var(--warning)" /> Servicios Pendientes de Revisión
           </h2>
           <div className="grid grid-cols-1 gap-4">
-            {courses.map(course => (
-              <div key={course._id} className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.2rem' }}>
+            {courses.map(course => {
+              const courseId = course.id || course._id;
+              return (
+              <div key={courseId} className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.2rem' }}>
                 <div>
                   <h4 style={{ fontSize: '1.1rem', marginBottom: '0.2rem' }}>{course.name}</h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Prov: {course.teacher?.name}</p>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Prov: {course.provider?.name || 'Desconocido'}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button onClick={() => handleApprove(course._id)} className="btn btn-outline" style={{ color: 'var(--success)', borderColor: 'var(--success)', padding: '0.4rem 1rem' }}>Aprobar</button>
-                  <button onClick={() => handleReject(course._id)} className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'var(--danger)', padding: '0.4rem 1rem' }}>Rechazar</button>
+                  <button onClick={() => handleApprove(courseId)} className="btn btn-outline" style={{ color: 'var(--success)', borderColor: 'var(--success)', padding: '0.4rem 1rem' }}>Aprobar</button>
+                  <button onClick={() => handleReject(courseId)} className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'var(--danger)', padding: '0.4rem 1rem' }}>Rechazar</button>
                 </div>
               </div>
-            ))}
+            )})}
             {courses.length === 0 && <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '2rem' }}>Todo al día. No hay cursos pendientes.</p>}
           </div>
         </div>

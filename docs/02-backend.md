@@ -1,8 +1,24 @@
-# 02 — Backend: Laravel 13 + MongoDB
+# 2. Introducción y Planteamiento del problema
 
-## Introducción
+Este apartado detalla el marco conceptual y los retos técnicos que definen a **SkillReserve co**. Se describe el propósito de este documento, su estructura interna y los antecedentes que justifican el desarrollo de una plataforma orientada a la gestión eficiente de servicios mediante micro-grupos y precios dinámicos.
 
-El backend de MicroCohorts es una **API REST** construida sobre Laravel 13 y MongoDB. Sigue principios de **Domain-Driven Design (DDD)** dividiendo la lógica de negocio pura en una capa `Domain/` separada de la infraestructura y los controladores HTTP.
+## 2.1 Introducción
+
+El objetivo primordial de este documento es proporcionar una descripción técnica exhaustiva de la arquitectura del backend y el sistema de gestión de datos de **SkillReserve co**. A través de sus diferentes secciones, se exploran la configuración del entorno en **Laravel 13**, la implementación del modelo de datos nuclear en **MongoDB**, y la lógica de negocio que permite la operación de reservaciones con tiempo de expiración (TTL).
+
+Las secciones que integran esta documentación incluyen la definición de la arquitectura en capas, la descripción detallada del motor de precios de decaimiento exponencial, el sistema de votación democrática de horarios y la infraestructura para la generación de reportes financieros en formato PDF. Los antecedentes del proyecto se fundamentan en la evolución de las plataformas de aprendizaje colaborativo, donde la personalización y la rentabilidad del profesor dependen directamente de la optimización del cupo y la rapidez en la toma de decisiones por parte del estudiante.
+
+## 2.2 Planteamiento del problema
+
+El desarrollo de **SkillReserve co** surge como respuesta a la fragmentación y falta de control en la gestión de servicios educativos y profesionales de nicho. El problema identificado reside en la dificultad para equilibrar tres variables críticas: la disponibilidad horaria de los expertos, la capacidad limitada de atención personalizada (micro-grupos) y la incertidumbre en la tasa de cierre de inscripciones.
+
+Anteriormente, la plataforma enfrentaba cuellos de botella técnicos debido a una dispersión excesiva de datos, lo que generaba inconsistencias al momento de confirmar pagos y asignar horarios definitivos. Específicamente, se detectaron los siguientes problemas:
+1. **Ineficiencia en la Reserva**: Bloqueo de cupos por usuarios indecisos, sin un mecanismo de liberación automática.
+2. **Complejidad Arquitectónica**: Dificultad para generar reportes consolidados debido a una estructura de base de datos que no aprovechaba las ventajas de anidación de MongoDB.
+3. **Opacidad de Precios**: Falta de incentivos claros para los estudiantes que se inscriben en las primeras etapas de una cohorte.
+
+Esta documentación detalla cómo la transición a una **Arquitectura de 4 Colecciones Nucleares** y la implementación de un motor de precios dinámico resuelven estas deficiencias, garantizando una operación fluida y una experiencia de usuario premium.
+
 
 ---
 

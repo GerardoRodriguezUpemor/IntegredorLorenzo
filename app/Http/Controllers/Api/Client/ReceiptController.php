@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api\Student;
+namespace App\Http\Controllers\Api\Client;
 
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Pdf\ReceiptPdfGenerator;
-use App\Models\Reservation;
+use App\Models\Cita;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,14 +22,14 @@ class ReceiptController extends Controller
     {
         $user = $request->attributes->get('authenticated_user');
 
-        $reservation = Reservation::where('_id', $reservationId)
+        $reservation = Cita::where('_id', $reservationId)
             ->where('user_id', (string) $user->_id)
             ->where('status', 'PAID')
             ->first();
 
         if (!$reservation) {
             return response()->json([
-                'message' => 'Reservación no encontrada o no está pagada.',
+                'message' => 'ReservaciÃ³n no encontrada o no estÃ¡ pagada.',
                 'status' => 'error',
             ], 404);
         }
